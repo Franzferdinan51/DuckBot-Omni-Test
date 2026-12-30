@@ -20,6 +20,7 @@ import {
   WifiOff
 } from 'lucide-react';
 import { AvatarStage, type AvatarStageHandle } from './components/AvatarStage';
+import { JunoStage } from './components/JunoStage';
 import { SettingsSheet, type SessionPhase } from './components/SettingsSheet';
 import type { AvatarState } from './avatar/VrmAvatarEngine';
 import {
@@ -716,21 +717,35 @@ export default function App() {
       </div>
 
       <div className="stage" aria-hidden="true">
-        <AvatarStage
-          ref={stageRef}
-          state={visualAvatarState}
-          audioLevel={live ? audioLevel : 0}
-          avatarUrl={avatarUrl(selectedAvatar)}
-          reducedMotion={reducedMotion}
-          onReady={() => {
-            setAvatarReady(true);
-            setAvatarError('');
-          }}
-          onError={(message) => {
-            setAvatarReady(false);
-            setAvatarError(message);
-          }}
-        />
+        {selectedAvatar.format === 'glb' ? (
+          <JunoStage
+            modelUrl={avatarUrl(selectedAvatar)}
+            onReady={() => {
+              setAvatarReady(true);
+              setAvatarError('');
+            }}
+            onError={(message) => {
+              setAvatarReady(false);
+              setAvatarError(message);
+            }}
+          />
+        ) : (
+          <AvatarStage
+            ref={stageRef}
+            state={visualAvatarState}
+            audioLevel={live ? audioLevel : 0}
+            avatarUrl={avatarUrl(selectedAvatar)}
+            reducedMotion={reducedMotion}
+            onReady={() => {
+              setAvatarReady(true);
+              setAvatarError('');
+            }}
+            onError={(message) => {
+              setAvatarReady(false);
+              setAvatarError(message);
+            }}
+          />
+        )}
       </div>
       <div className="vignette" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
