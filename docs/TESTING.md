@@ -7,11 +7,12 @@ Everything here was run on the Mac Studio (Apple M5 Max, 128 GB, macOS) with Min
 | Check | Command | Result |
 | --- | --- | --- |
 | Typecheck both workspaces | `npm run typecheck` | exit 0 |
-| Production build | `npm run build` | exit 0 — web JS 1,075.94 kB raw / 281,031 B gzip via `gzip -c` (Vite reports 284.40 kB gzip), CSS 27.86 kB / 7,062 B gzip |
+| Production build | `npm run build` | exit 0 — web JS 1,078.70 kB raw / 282,032 B gzip via `gzip -c` (Vite reports 285.41 kB gzip), CSS 29.40 kB / 7,412 B gzip |
 | Server unit tests | `npm --workspace=server test` | **40 tests, 12 suites, 40 pass, 0 fail** |
 | Browser UI verification (local HTTP) | `npm run verify:ui` | **20 / 20 pass** |
 | Browser UI verification (Tailscale HTTPS) | `DUCK_BOT_URL=https://<your-mac>.<your-tailnet>.ts.net:8450 npm run verify:ui` | **20 / 20 pass** |
-| WebKit (Safari engine) verification | `npm run verify:webkit` | **21 / 21 pass** — desktop 1440×900 + phone 390×844: avatar, WebGL, manifest, service worker, settings, 0 console errors; offline reload restores app shell + 3D avatar (20 cached entries) |
+| WebKit (Safari engine) verification | `npm run verify:webkit` | **21 / 21 pass** — desktop 1440×900 + phone 390×844: avatar, WebGL, manifest, service worker, settings, 0 console errors; offline reload restores app shell + 3D avatar (21 cached entries) |
+| Avatar catalog + picker | `npm run verify:avatars` | **23 / 23 pass** — 6 avatars, 6 thumbnails, all VRMs load clean; picker lists all cards, selection saves to localStorage and survives reload; deep-link `?avatar=<id>` works |
 | Real speech round-trip | `npm run verify:omni -- --audio /tmp/duckbot-test.f32 --timeout-ms 70000` | **pass** — full text + TTS audio; captured run returned 4 chunks (372,480 B); repeated runs returned 1–4 chunks depending on timing, with the full text each time |
 | Live vision session | headless Chrome fake camera → camera on → start call | **pass** — Live for 4.5 s, preview visible, 0 console errors |
 

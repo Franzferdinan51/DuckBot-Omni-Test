@@ -1,4 +1,4 @@
-const CACHE = 'duckbot-omni-v2';
+const CACHE = 'duckbot-omni-v3';
 const CORE = [
   '/',
   '/index.html',
@@ -6,7 +6,8 @@ const CORE = [
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',
-  '/apple-touch-icon.png'
+  '/apple-touch-icon.png',
+  '/avatars/catalog.json'
 ];
 
 async function precache(cache) {

@@ -17,6 +17,7 @@
     "test": "npm --workspace=server run test",
     "verify:ui": "node scripts/verify-ui.mjs",
     "verify:webkit": "node scripts/verify-webkit.mjs",
+    "verify:avatars": "node scripts/verify-avatars.mjs",
     "verify:omni": "node scripts/verify-omni.mjs",
     "verify": "npm run typecheck && npm test && npm run verify:ui",
     "start": "npm --workspace=server run start",

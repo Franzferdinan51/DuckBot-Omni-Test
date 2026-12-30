@@ -4,7 +4,7 @@
 
 ![DuckBot Omni desktop](docs/screenshots/desktop-hero.png)
 
-DuckBot Omni pairs a high-quality VRM avatar (Vivi, CC0) and a browser/PWA front end with **MiniCPM-o 5.5**, a native full-duplex omni-modal model: audio and image/video in, text **and speech** out. It is built for the local model you already have — no cloud APIs, no accounts, no paid services.
+DuckBot Omni pairs six selectable high-quality VRM avatars (VRoid Project sample models, CC0) and a browser/PWA front end with **MiniCPM-o 5.5**, a native full-duplex omni-modal model: audio and image/video in, text **and speech** out. It is built for the local model you already have — no cloud APIs, no accounts, no paid services.
 
 The server is adapted from [My Marimo](https://github.com/Franzferdinan51/my-marimo) (MIT) and uses [llama.cpp-omni](https://github.com/OpenBMB/llama.cpp-omni) as its local runtime. [OpenBMB/CPM-o-Desktop](https://github.com/OpenBMB/CPM-o-Desktop) was the reference for the local MiniCPM-o 5.5 harness and desktop-companion conventions.
 
@@ -24,6 +24,7 @@ The server is adapted from [My Marimo](https://github.com/Franzferdinan51/my-mar
 - **Full duplex** — the audio clock keeps streaming through silence so the model can listen, take its turn and keep speaking without the client stopping the stream (the rule CPM-o-Desktop calls out in its architecture guide). One session at a time; the microphone stream starts only after `session.created`.
 - **Vision** — toggle the camera and DuckBot sees frames from the live call's video stream (front/rear camera flip on mobile).
 - **3D avatar stage** — three.js + `@pixiv/three-vrm`, MToon, custom lighting, gentle orbital rings, pointer-reactive head/eye tracking, responsive portrait framing for phones. No post-processing wash: the look is tuned by hand and checked in real screenshots.
+- **Six CC0 avatars to choose from** — open **Settings → Avatar** and pick Vivi, Shibu, Victoria, Shino, Dark Shibu, or Hair Male. Each has a rendered thumbnail; switching is one tap (disabled during a live call), remembered per device (`duckbot.avatar`), and deep-linkable with `?avatar=<id>`. Every model is bundled locally and verified to load with zero console errors.
 - **Local-only runtime** — the server can build and manage `llama-omni-server` itself, check the model pack, download/monitor the managed engine, and expose a one-click start/stop in Settings.
 - **Phone-ready PWA** — installable manifest with a dedicated maskable icon, service worker that precaches the app shell and hashed bundles, safe-area CSS, large orb and 44 px minimum controls on touch devices, HTTPS over Tailscale Serve so mic and camera permission work on a phone.
 - **Bounded, sensible defaults** — Q4_K_M MiniCPM-o 5.5 by default; model weights are never bundled in this repo.
@@ -138,13 +139,14 @@ Everything below was run on the Mac Studio (Apple M5 Max) on **2026-12-30**. Det
 | Check | Result |
 | --- | --- |
 | Server unit tests (`npm --workspace=server test`) | **40 / 40 pass** |
-| Typecheck + production build | **clean** (web JS 1,075.94 kB raw / 281,031 B gzip via `gzip -c`; CSS 27.86 kB / 7,062 B gzip) |
+| Typecheck + production build | **clean** (web JS 1,078.70 kB raw / 282,032 B gzip via `gzip -c`; CSS 29.40 kB / 7,412 B gzip) |
 | UI verification (`scripts/verify-ui.mjs`, real Chrome + real server + real engine) | **20 / 20 pass** (desktop 1440×900, phone 390×844) |
 | Same UI suite over Tailscale HTTPS | **20 / 20 pass** (after the same-origin origin fix) |
-| WebKit (Safari engine) desktop + phone viewport + offline | **21 / 21 pass** (`npm run verify:webkit`: VRM, WebGL, manifest, service worker, settings, 0 console errors; app shell + 3D avatar reload offline from cache) |
+| WebKit (Safari engine) desktop + phone viewport + offline | **21 / 21 pass** (`npm run verify:webkit`: VRM, WebGL, manifest, service worker, settings, 0 console errors; app shell + 3D avatar reload offline from cache, 21 cached entries) |
+| Avatar catalog + picker (`scripts/verify-avatars.mjs`) | **23 / 23 pass** (`npm run verify:avatars`: all 6 VRMs load with zero errors, all thumbnails 200, picker lists 6 cards, selection persists to `localStorage` and survives reload) |
 | Voice round-trip (`scripts/verify-omni.mjs`, real speech fixture → `/ws/omni` → engine) | **pass** — full text `"Ducks can sleep with one eye open to stay alert for predators."`, plus TTS audio; captured run returned **4 chunks (372,480 B)**, repeated runs returned 1–4 chunks depending on timing while always returning the full text |
 | Camera preview + live vision session | **pass** — preview opened with frames, live session with vision stayed Live and closed cleanly, zero console errors (headless Chrome fake camera) |
-| Avatar/motion/clip assets | VRM and 11 clips load; SHA-256 checksums committed in `SHA256SUMS` files |
+| Avatar/motion/clip assets | Six VRMs + 11 clips load; SHA-256 checksums committed in `SHA256SUMS` files |
 
 ### What is not yet verified
 
@@ -190,6 +192,8 @@ npm run verify:ui
 # optional: DUCK_BOT_URL='https://<your-tailnet-host>:8450' npm run verify:ui
 # Safari-engine (WebKit) desktop + phone + offline check:
 npm run verify:webkit
+# All avatars, thumbnails and picker persistence:
+npm run verify:avatars
 
 # 3. Real speech-in → text + TTS-out through the live bridge
 #    Fixture: 16 kHz mono f32le PCM (macOS example)
@@ -218,7 +222,7 @@ The captured voice run is in [`docs/voice-e2e.txt`](docs/voice-e2e.txt).
 - **My Marimo server bridge (adapted):** MIT, Franzferdinan51 / Tarlow
 - **CPM-o-Desktop:** Apache-2.0, OpenBMB — local harness + architecture reference
 - **three-vrm:** MIT, pixiv
-- **Vivi VRM avatar:** CC0 1.0, VRoid Project — license evidence in `web/public/avatars/vivi/avatar.json`
+- **VRM avatars (six):** Vivi, Shibu, Victoria, Shino, Dark Shibu and Hair Male — VRoid Project (pixiv Inc.) sample models, **CC0 1.0**. License evidence and SHA-256 checksums live in each `web/public/avatars/<id>/avatar.json`, `SHA256SUMS` and `README.md`; catalog at `web/public/avatars/catalog.json`. The non-Vivi models were fetched from the `madjin/vrm-samples` mirror at commit `e16eb187100149a315ad92c3c9968f1d5baa6c7d`; embedded VRM metadata reports `licenseName: CC0` and the VRoid FAQ lists the beta sample models and HairSample models as CC0.
 - **open-annie motion clips (subset):** CC0 1.0
 - Full notices: [`NOTICE.md`](NOTICE.md)
 

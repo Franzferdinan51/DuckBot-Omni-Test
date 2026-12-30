@@ -18,9 +18,9 @@ It builds on and includes work from these open-source projects and assets.
 
 - **three-vrm** — pixiv — https://github.com/pixiv/three-vrm — MIT.
   VRM loading, expression manager, look-at, humanoid normalized bones, and MToon rendering.
-- **Vivi VRM avatar** — VRoid Project / open-annie — https://github.com/rehan-remade/open-annie/tree/main/assets/avatars/vivi — **CC0 1.0 Universal**.
-  Bundled at `web/public/avatars/vivi/model.vrm`; manifest confirms CC0.
-  SHA-256: see `web/public/avatars/vivi/SHA256SUMS`.
+- **Vivi, Shibu, Victoria, Shino, Dark Shibu and Hair Male VRM avatars** — VRoid Project (pixiv Inc.) sample models, fetched via https://github.com/madjin/vrm-samples at commit `e16eb187100149a315ad92c3c9968f1d5baa6c7d` — **CC0 1.0 Universal**.
+  Bundled at `web/public/avatars/<id>/model.vrm`; every avatar's embedded VRM metadata reports `licenseName: CC0`, and the VRoid FAQ (https://vroid.pixiv.help/hc/en-us/articles/4402614652569) lists the VRoid Studio beta sample models and HairSample_Male/Female as CC0.
+  Per-avatar SHA-256 checksums and source evidence: `web/public/avatars/<id>/SHA256SUMS` and `avatar.json`; catalog: `web/public/avatars/catalog.json`.
 - **open-annie motion clips** — open-annie authors — https://github.com/rehan-remade/open-annie/tree/main/assets/clips — **CC0 1.0 Universal**.
   A subset of the `annie-blender` clips is bundled at `web/public/clips/duckbot-cc0/` for idle, listening, talking and greeting motion.
 - **Open Annie** — https://github.com/rehan-remade/open-annie — Apache-2.0 (code).

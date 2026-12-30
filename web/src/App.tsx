@@ -34,6 +34,14 @@ import {
 import { OmniAudioCapture, OmniAudioPlayer } from './lib/omniAudio';
 import { OmniRealtimeClient } from './lib/omniClient';
 import { OmniVideoCapture } from './lib/omniVideo';
+import {
+  DEFAULT_AVATAR_ID,
+  FALLBACK_AVATARS,
+  avatarUrl,
+  fetchAvatars,
+  initialAvatarId,
+  type AvatarOption
+} from './lib/avatars';
 
 interface Turn {
   id: string;
@@ -101,6 +109,8 @@ export default function App() {
   const [error, setError] = useState('');
   const [avatarReady, setAvatarReady] = useState(false);
   const [avatarError, setAvatarError] = useState('');
+  const [avatars, setAvatars] = useState<AvatarOption[]>(FALLBACK_AVATARS);
+  const [avatarId, setAvatarId] = useState<string>(() => initialAvatarId());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraFacing, setCameraFacing] = useState<'user' | 'environment'>('user');
@@ -155,6 +165,44 @@ export default function App() {
     }
     return playerRef.current;
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchAvatars().then((list) => {
+      if (!active) return;
+      setAvatars(list);
+      setAvatarId((current) =>
+        list.some((item) => item.id === current) ? current : list[0]?.id || DEFAULT_AVATAR_ID
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedAvatar = useMemo(
+    () => avatars.find((item) => item.id === avatarId) ?? avatars[0] ?? FALLBACK_AVATARS[0],
+    [avatars, avatarId]
+  );
+
+  const selectAvatar = useCallback(
+    (nextId: string) => {
+      const next = avatars.find((item) => item.id === nextId);
+      if (!next) return;
+      if (next.id !== avatarId) {
+        setAvatarReady(false);
+        setAvatarError('');
+      }
+      setAvatarId(next.id);
+      try {
+        window.localStorage.setItem('duckbot.avatar', next.id);
+      } catch {
+        // ignore storage restrictions
+      }
+      showToast(`Avatar switched to ${next.name}`);
+    },
+    [avatars, avatarId, showToast]
+  );
 
   useEffect(() => {
     try {
@@ -672,9 +720,16 @@ export default function App() {
           ref={stageRef}
           state={visualAvatarState}
           audioLevel={live ? audioLevel : 0}
+          avatarUrl={avatarUrl(selectedAvatar)}
           reducedMotion={reducedMotion}
-          onReady={() => setAvatarReady(true)}
-          onError={(message) => setAvatarError(message)}
+          onReady={() => {
+            setAvatarReady(true);
+            setAvatarError('');
+          }}
+          onError={(message) => {
+            setAvatarReady(false);
+            setAvatarError(message);
+          }}
         />
       </div>
       <div className="vignette" aria-hidden="true" />
@@ -974,6 +1029,9 @@ export default function App() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         phase={phase}
+        avatars={avatars}
+        selectedAvatarId={selectedAvatar.id}
+        onSelectAvatar={selectAvatar}
         omni={omni}
         runtime={runtime}
         settings={settings}

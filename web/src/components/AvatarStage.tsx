@@ -9,13 +9,14 @@ export interface AvatarStageHandle {
 interface AvatarStageProps {
   state: AvatarState;
   audioLevel: number;
+  avatarUrl?: string;
   reducedMotion?: boolean;
   onReady?: () => void;
   onError?: (message: string) => void;
 }
 
 export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(function AvatarStage(
-  { state, audioLevel, reducedMotion = false, onReady, onError },
+  { state, audioLevel, avatarUrl = '/avatars/vivi/model.vrm', reducedMotion = false, onReady, onError },
   ref
 ) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -27,7 +28,7 @@ export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(funct
     const canvas = canvasRef.current;
     if (!canvas) return;
     const engine = new VrmAvatarEngine(canvas, {
-      avatarUrl: '/avatars/vivi/model.vrm',
+      avatarUrl,
       clipBaseUrl: '/clips/duckbot-cc0',
       reducedMotion,
       onReady: () => callbacks.current.onReady?.(),
@@ -40,7 +41,7 @@ export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(funct
       engine.dispose();
       delete (window as unknown as Record<string, unknown>).__duckbotAvatarReady;
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, avatarUrl]);
 
   useEffect(() => {
     engineRef.current?.setState(state);

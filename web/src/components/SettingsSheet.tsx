@@ -19,6 +19,7 @@ import {
   X
 } from 'lucide-react';
 import type { ManagedRuntimeStatus, OmniStatus, PublicAppSettings } from '../lib/api';
+import { avatarThumbUrl, type AvatarOption } from '../lib/avatars';
 
 export type SessionPhase = 'offline' | 'ready' | 'starting' | 'connecting' | 'live' | 'error';
 
@@ -26,6 +27,9 @@ interface SettingsSheetProps {
   open: boolean;
   onClose: () => void;
   phase: SessionPhase;
+  avatars: AvatarOption[];
+  selectedAvatarId: string;
+  onSelectAvatar: (id: string) => void;
   omni: OmniStatus | null;
   runtime: ManagedRuntimeStatus | null;
   settings: PublicAppSettings | null;
@@ -66,6 +70,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   open,
   onClose,
   phase,
+  avatars,
+  selectedAvatarId,
+  onSelectAvatar,
   omni,
   runtime,
   settings,
@@ -105,6 +112,54 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
         </header>
 
         <div className="sheet-scroll">
+          <section className="settings-section avatar-section">
+            <div className="section-title">
+              <Sparkles size={15} />
+              <span>Avatar</span>
+              <span className="mini-pill tone-good">
+                {avatars.find((item) => item.id === selectedAvatarId)?.name ?? selectedAvatarId}
+              </span>
+            </div>
+            <div className="avatar-grid" role="radiogroup" aria-label="Choose avatar">
+              {avatars.map((avatar) => {
+                const selected = avatar.id === selectedAvatarId;
+                return (
+                  <button
+                    key={avatar.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={`Use avatar ${avatar.name}`}
+                    className={`avatar-card ${selected ? 'is-selected' : ''}`}
+                    onClick={() => onSelectAvatar(avatar.id)}
+                    disabled={live}
+                    title={live ? 'End the call to switch avatars' : (avatar.description || avatar.name)}
+                  >
+                    <span className="avatar-thumb">
+                      <img
+                        src={avatarThumbUrl(avatar)}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.style.visibility = 'hidden';
+                        }}
+                      />
+                    </span>
+                    <span className="avatar-card-name">{avatar.name}</span>
+                    {avatar.description ? (
+                      <span className="avatar-card-meta">{avatar.description}</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="fine-print avatar-note">
+              {live
+                ? 'End the call to switch avatars.'
+                : 'All avatars are CC0 and load locally. Your pick is remembered on this device.'}
+            </p>
+          </section>
+
           <section className="settings-section">
             <div className="section-title">
               <Cpu size={15} />
@@ -242,7 +297,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               </a>
             </div>
             <p className="fine-print">
-              Avatar: Vivi (VRoid Project, CC0). Motion: open-annie CC0 pack. Code: MIT.
+              Avatars: VRoid Project sample models, CC0. Motion: open-annie CC0 pack. Code: MIT.
             </p>
           </section>
         </div>
