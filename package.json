@@ -1,0 +1,28 @@
+{
+  "name": "duckbot-omni",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DuckBot Omni — a real-time 3D omni companion powered by MiniCPM-o 5.5",
+  "license": "MIT",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm --workspace=server run dev\" \"npm --workspace=web run dev\"",
+    "dev:server": "npm --workspace=server run dev",
+    "dev:web": "npm --workspace=web run dev",
+    "build": "npm --workspace=server run build && npm --workspace=web run build",
+    "typecheck": "npm --workspace=server run typecheck && npm --workspace=web run typecheck",
+    "test": "npm --workspace=server run test",
+    "verify:ui": "node scripts/verify-ui.mjs",
+    "verify:omni": "node scripts/verify-omni.mjs",
+    "verify": "npm run typecheck && npm test && npm run verify:ui",
+    "start": "npm --workspace=server run start",
+    "setup:engine": "bash scripts/setup-engine.sh"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "playwright": "^1.66.1"
+  }
+}

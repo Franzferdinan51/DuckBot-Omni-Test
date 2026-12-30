@@ -1,0 +1,112 @@
+{
+  "baseUrl": "http://127.0.0.1:3456",
+  "ok": true,
+  "checks": [
+    {
+      "name": "desktop avatar ready",
+      "passed": true,
+      "detail": "VRM loaded"
+    },
+    {
+      "name": "desktop brand rendered",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop hero headline visible",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop engine reports ready",
+      "passed": true,
+      "detail": "READY"
+    },
+    {
+      "name": "settings sheet opens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "settings shows MiniCPM-o 5.5 runtime",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "camera preview opens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "camera preview is receiving frames",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "camera preview closes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "live session established with llama-omni-server",
+      "passed": true,
+      "detail": "status pill shows Live"
+    },
+    {
+      "name": "live call is active",
+      "passed": true,
+      "detail": "LIVE 02:01 AM"
+    },
+    {
+      "name": "live session closes cleanly",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop has no console errors",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile avatar ready",
+      "passed": true,
+      "detail": "VRM loaded"
+    },
+    {
+      "name": "mobile hero is hidden for focus",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile orb is comfortably tappable",
+      "passed": true,
+      "detail": "84x86"
+    },
+    {
+      "name": "mobile has no horizontal overflow",
+      "passed": true,
+      "detail": "0px"
+    },
+    {
+      "name": "mobile settings button visible",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile settings sheet opens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile has no console errors",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "desktop-hero.png",
+    "desktop-live.png",
+    "mobile-hero.png"
+  ]
+}

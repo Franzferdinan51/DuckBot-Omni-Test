@@ -1,0 +1,38 @@
+→ engine ready (http://127.0.0.1:19096); streaming 93744 samples (~5.9s)
+
+=== RESULT ===
+{
+  "ok": true,
+  "text": "Ducks can sleep with one eye open to stay alert for predators.",
+  "audioChunks": 4,
+  "audioBytes": 372480,
+  "sessionCreated": true,
+  "done": true,
+  "listen": true,
+  "errors": [],
+  "timeline": [
+    "0.0s ws open",
+    "0.3s session created (d00c5bf818c49733e619248745d1f1a5)",
+    "0.3s listen event",
+    "1.3s listen event",
+    "2.4s listen event",
+    "3.3s listen event",
+    "4.4s listen event",
+    "5.3s listen event",
+    "6.4s text +\" Ducks can\"",
+    "6.4s response.done (text=\"Ducks can\", audioChunks=0)",
+    "7.4s text +\" sleep with one eye\"",
+    "7.4s response.done (text=\"Ducks can sleep with one eye\", audioChunks=0)",
+    "7.8s audio chunk 1 (96000B)",
+    "8.4s text +\" open to stay\"",
+    "8.4s response.done (text=\"Ducks can sleep with one eye open to stay\", audioChunks=1)",
+    "8.8s audio chunk 2 (96000B)",
+    "9.4s text +\" alert for predators.\"",
+    "9.4s response.done (text=\"Ducks can sleep with one eye open to stay alert for predators.\", audioChunks=2)",
+    "9.8s audio chunk 3 (96000B)",
+    "10.4s response.done (text=\"Ducks can sleep with one eye open to stay alert for predators.\", audioChunks=3)",
+    "11.4s listen event",
+    "12.4s listen event",
+    "13.4s listen event"
+  ]
+}
