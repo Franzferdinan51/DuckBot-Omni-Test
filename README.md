@@ -141,6 +141,7 @@ Everything below was run on the Mac Studio (Apple M5 Max) on **2026-12-30**. Det
 | Typecheck + production build | **clean** (web JS 1,075.94 kB raw / 281,031 B gzip via `gzip -c`; CSS 27.86 kB / 7,062 B gzip) |
 | UI verification (`scripts/verify-ui.mjs`, real Chrome + real server + real engine) | **20 / 20 pass** (desktop 1440×900, phone 390×844) |
 | Same UI suite over Tailscale HTTPS | **20 / 20 pass** (after the same-origin origin fix) |
+| WebKit (Safari engine) desktop + phone viewport + offline | **21 / 21 pass** (`npm run verify:webkit`: VRM, WebGL, manifest, service worker, settings, 0 console errors; app shell + 3D avatar reload offline from cache) |
 | Voice round-trip (`scripts/verify-omni.mjs`, real speech fixture → `/ws/omni` → engine) | **pass** — full text `"Ducks can sleep with one eye open to stay alert for predators."`, plus TTS audio; captured run returned **4 chunks (372,480 B)**, repeated runs returned 1–4 chunks depending on timing while always returning the full text |
 | Camera preview + live vision session | **pass** — preview opened with frames, live session with vision stayed Live and closed cleanly, zero console errors (headless Chrome fake camera) |
 | Avatar/motion/clip assets | VRM and 11 clips load; SHA-256 checksums committed in `SHA256SUMS` files |
@@ -149,8 +150,8 @@ Everything below was run on the Mac Studio (Apple M5 Max) on **2026-12-30**. Det
 
 - A **physical iPhone / Android phone** with real mic and camera hardware (the Tailscale HTTPS phone viewport was verified in Chrome with fake media devices, not on a handset yet).
 - **Windows and Linux** hosts (the web app is platform-neutral; only macOS has been exercised).
-- Safari/Firefox real-device audio behavior (iOS audio-unlock `prime()` is wired for both playback and capture, but not tested on hardware).
-- A full offline PWA launch after first visit (service worker install and assets are present; offline cold-start behavior is not yet exercised on a phone).
+- Safari/Firefox real-device audio behavior (the UI/WebGL/service-worker/offline paths pass in WebKit; microphone capture and playback audio unlock are wired but not tested on hardware).
+- A full offline PWA launch on a physical phone (offline app shell + 3D avatar reload passes in desktop/phone-viewport WebKit; phone install + offline cold start is not yet exercised on a handset).
 - Low-latency tuning on other GPUs; the voice run above is the Q4_K_M model on Apple Silicon Metal.
 - The LAN pairing/PIN flow on a real second device.
 
@@ -187,6 +188,8 @@ npm run typecheck && npm test
 npm run build && npm start   # in another terminal, with engine ready
 npm run verify:ui
 # optional: DUCK_BOT_URL='https://<your-tailnet-host>:8450' npm run verify:ui
+# Safari-engine (WebKit) desktop + phone + offline check:
+npm run verify:webkit
 
 # 3. Real speech-in → text + TTS-out through the live bridge
 #    Fixture: 16 kHz mono f32le PCM (macOS example)

@@ -8,7 +8,7 @@ DuckBot Omni is a browser application plus an optional PWA shell, backed by a lo
 | **Windows** | Browser at `http://127.0.0.1:3456` | Expected to work; **not yet run on Windows** | Build `llama-omni-server` for CUDA/Vulkan/CPU; Node 20+ |
 | **Linux** | Browser at `http://127.0.0.1:3456` | Expected to work; **not yet run on Linux** | Build `llama-omni-server` for CUDA/ROCm/Vulkan/CPU |
 | **Android** | PWA over HTTPS (Tailscale Serve or LAN HTTPS) | PWA code verified in 390×844 Chrome viewport; **physical device not yet tested** | Allow mic/camera; Add to Home Screen |
-| **iOS** | Safari PWA over HTTPS | PWA code verified in phone viewport; **physical device not yet tested** | Audio-unlock `prime()` is wired on the orb tap; Add to Home Screen |
+| **iOS** | Safari PWA over HTTPS | Safari-engine WebKit verified at desktop/phone viewports incl. offline reload; **physical device not yet tested** | Audio unlock `prime()` is wired for playback + capture on the orb tap; Add to Home Screen |
 | **Native wrappers** | Not built yet | Planned (Capacitor or similar) | PWA first; native shell later |
 
 ## Why PWA first

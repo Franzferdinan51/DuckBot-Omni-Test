@@ -11,6 +11,7 @@ Everything here was run on the Mac Studio (Apple M5 Max, 128 GB, macOS) with Min
 | Server unit tests | `npm --workspace=server test` | **40 tests, 12 suites, 40 pass, 0 fail** |
 | Browser UI verification (local HTTP) | `npm run verify:ui` | **20 / 20 pass** |
 | Browser UI verification (Tailscale HTTPS) | `DUCK_BOT_URL=https://<your-mac>.<your-tailnet>.ts.net:8450 npm run verify:ui` | **20 / 20 pass** |
+| WebKit (Safari engine) verification | `npm run verify:webkit` | **21 / 21 pass** — desktop 1440×900 + phone 390×844: avatar, WebGL, manifest, service worker, settings, 0 console errors; offline reload restores app shell + 3D avatar (20 cached entries) |
 | Real speech round-trip | `npm run verify:omni -- --audio /tmp/duckbot-test.f32 --timeout-ms 70000` | **pass** — full text + TTS audio; captured run returned 4 chunks (372,480 B); repeated runs returned 1–4 chunks depending on timing, with the full text each time |
 | Live vision session | headless Chrome fake camera → camera on → start call | **pass** — Live for 4.5 s, preview visible, 0 console errors |
 
@@ -117,6 +118,8 @@ Key findings:
 
 - Physical iPhone and Android hardware (real mic, camera, audio unlock, PWA install) — not yet tested.
 - Windows and Linux host builds — not yet exercised.
-- Safari and Firefox — not yet exercised.
+- Safari desktop/phone engine UI, WebGL, service worker and offline reload — verified in WebKit (`npm run verify:webkit`).
+- Firefox — not yet exercised.
+- Physical iPhone/Android microphone capture and audio playback unlock — wired (`prime()` inside the tap gesture for both), but not yet tested on hardware.
 - Tailscale Serve URL must be reachable from the phone's tailnet; the public repo does not contain this machine's hostname as a requirement (docs use a placeholder).
 - The LAN pairing mode (self-signed HTTPS + PIN) is implemented from My Marimo but untested on a second physical device here.
