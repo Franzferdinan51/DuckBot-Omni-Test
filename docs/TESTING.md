@@ -44,7 +44,7 @@ The script launches real Chrome via Playwright with fake media devices, opens th
 19. Settings sheet opens and closes
 20. No mobile console errors
 
-Screenshots are written to `docs/screenshots/{desktop-hero,desktop-live,mobile-hero}.png`, and the per-check result JSON to `docs/screenshots/verify-results.json`.
+Screenshots are written to `docs/screenshots/{desktop-hero,desktop-live,mobile-hero}.png`, and the per-check result JSON to `docs/screenshots/verify-results.json`. `verify-ui.mjs` opens the app with `?avatar=hair-male` by default so the repo screenshots show the Hair Male avatar; override with `DUCK_BOT_AVATAR=<id>` if needed (the result JSON records the avatar used).
 
 ### Tailscale HTTPS (phone access path)
 
@@ -54,7 +54,7 @@ After adding `tailscale serve --bg --https=8450 http://127.0.0.1:3456`, the exac
 
 `docs/screenshots/desktop-vision.png` is the capture from a headless Chrome run with a fake camera:
 - camera button → preview with frames
-- tap orb → status pill `LIVE 01:56 AM`
+- tap orb → status pill `LIVE` (repo capture: Hair Male avatar, `LIVE 11:08 AM`)
 - still Live after 4.5 s with video frames attached to `input.append` (`input_mode: omni`)
 - 0 console errors, session closed cleanly
 

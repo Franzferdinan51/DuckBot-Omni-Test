@@ -1,5 +1,6 @@
 {
   "baseUrl": "http://127.0.0.1:3456",
+  "avatar": "hair-male",
   "ok": true,
   "checks": [
     {
@@ -55,7 +56,7 @@
     {
       "name": "live call is active",
       "passed": true,
-      "detail": "LIVE 10:35 AM"
+      "detail": "LIVE 11:08 AM"
     },
     {
       "name": "live session closes cleanly",

@@ -189,6 +189,7 @@ npm run typecheck && npm test
 # 2. Real browser UI checks (desktop + phone, screenshots → docs/screenshots/)
 npm run build && npm start   # in another terminal, with engine ready
 npm run verify:ui
+# screenshots use the Hair Male avatar by default; override with DUCK_BOT_AVATAR=<id>
 # optional: DUCK_BOT_URL='https://<your-tailnet-host>:8450' npm run verify:ui
 # Safari-engine (WebKit) desktop + phone + offline check:
 npm run verify:webkit

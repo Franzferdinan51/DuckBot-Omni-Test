@@ -3,11 +3,12 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const baseUrl = (process.env.DUCK_BOT_URL || 'http://127.0.0.1:3456').replace(/\/$/, '');
+const avatarId = (process.env.DUCK_BOT_AVATAR || 'hair-male').trim();
 const mode = process.argv.includes('--live') ? 'live' : 'all';
 const outDir = path.resolve('docs/screenshots');
 await mkdir(outDir, { recursive: true });
 
-const results = { baseUrl, ok: true, checks: [], errors: [], screenshots: [] };
+const results = { baseUrl, avatar: avatarId, ok: true, checks: [], errors: [], screenshots: [] };
 
 function check(name, passed, detail = '') {
   results.checks.push({ name, passed, detail });
@@ -41,7 +42,7 @@ async function openStage(viewport, isMobile = false) {
     if (msg.type() === 'error') errors.push(msg.text());
   });
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await page.goto(`${baseUrl}/?avatar=${encodeURIComponent(avatarId)}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await page.waitForFunction(
     () => (window).__duckbotAvatarReady === true || Boolean((window).__duckbotAvatarError),
     { timeout: 35_000 }
