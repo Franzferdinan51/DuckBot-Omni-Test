@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { AvatarStageHandle } from './AvatarStage';
 
 interface JunoStageProps {
   modelUrl: string;
@@ -11,17 +11,32 @@ interface JunoStageProps {
 }
 
 /**
- * Stage for Juno's own character model (Hunyuan3D GLB).
+ * Stage for Juno's own character model.
  *
- * The mesh is a static, unrigged sculpt — no skeleton, no blendshapes — so
- * it cannot play the VRM bone clips. It gets a procedural idle instead:
- * a slow sway, a gentle bob, and pointer parallax, until the rigged VRM
- * version of Juno lands (Blender/VRM art track in the architecture plan).
+ * The model is a rigged GLB (Blender armature, baked smooth weighted
+ * normals) with four baked clips: idle (loop), wave, bounce, talk.
+ * The stage plays idle by default and exposes the same imperative
+ * handle as the VRM stage, so the app's wave / gesture buttons drive
+ * Juno too. `window.__junoStage.play(name)` is available for the
+ * omni wiring and for testing.
  */
-export function JunoStage({ modelUrl, onReady, onError }: JunoStageProps) {
+export const JunoStage = forwardRef<AvatarStageHandle, JunoStageProps>(function JunoStage(
+  { modelUrl, onReady, onError },
+  ref
+) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const callbacks = useRef({ onReady, onError });
   callbacks.current = { onReady, onError };
+  const playRef = useRef<(name: string) => void>(() => {});
+
+  useImperativeHandle(ref, () => ({
+    wave: () => playRef.current('wave'),
+    gesture: (name) => {
+      if (name === 'wave') playRef.current('wave');
+      else if (name === 'excited_bounce') playRef.current('bounce');
+      else playRef.current('talk');
+    },
+  }));
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -37,7 +52,6 @@ export function JunoStage({ modelUrl, onReady, onError }: JunoStageProps) {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
 
-    // Even studio environment so the black-on-black sculpt reads.
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.85;
@@ -48,11 +62,11 @@ export function JunoStage({ modelUrl, onReady, onError }: JunoStageProps) {
     key.position.set(2.5, 4, 3);
     scene.add(key);
     const fill = new THREE.DirectionalLight(0xfff2df, 1.5);
+    fill.position.set(0, 1.5, 5);
+    scene.add(fill);
     const uplight = new THREE.DirectionalLight(0xffe9c9, 0.9);
     uplight.position.set(0, 0.2, 4);
     scene.add(uplight);
-    fill.position.set(0, 1.5, 5);
-    scene.add(fill);
     const rim = new THREE.DirectionalLight(0x7cf7d4, 1.2);
     rim.position.set(-3, 2, -2.5);
     scene.add(rim);
@@ -61,11 +75,17 @@ export function JunoStage({ modelUrl, onReady, onError }: JunoStageProps) {
     scene.add(group);
 
     const pointer = new THREE.Vector2(0, 0);
+    const pointerTarget = new THREE.Vector2(0, 0);
     const onPointerMove = (event: PointerEvent) => {
-      pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = (event.clientY / window.innerHeight) * 2 - 1;
+      if (event.pointerType === 'touch') return;
+      pointerTarget.set(
+        THREE.MathUtils.clamp((event.clientX / Math.max(1, window.innerWidth)) * 2 - 1, -1, 1),
+        THREE.MathUtils.clamp((event.clientY / Math.max(1, window.innerHeight)) * 2 - 1, -1, 1)
+      );
     };
-    window.addEventListener('pointermove', onPointerMove);
+    const onPointerReset = () => pointerTarget.set(0, 0);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('blur', onPointerReset);
 
     const resize = () => {
       const w = canvas.clientWidth || 1;
@@ -74,57 +94,80 @@ export function JunoStage({ modelUrl, onReady, onError }: JunoStageProps) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     };
+    resize();
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    resize();
 
-    let model: THREE.Object3D | null = null;
+    let mixer: THREE.AnimationMixer | null = null;
+    const actions = new Map<string, THREE.AnimationAction>();
+    let current: THREE.AnimationAction | null = null;
+
+    const playClip = (name: string, once = false) => {
+      if (!mixer) return;
+      const next = actions.get(name);
+      if (!next) return;
+      next.reset();
+      next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+      next.clampWhenFinished = once;
+      next.fadeIn(0.25).play();
+      if (current && current !== next) current.fadeOut(0.25);
+      current = next;
+    };
+    playRef.current = (name: string) => playClip(name, name !== 'idle');
+    (window as unknown as { __junoStage?: unknown }).__junoStage = {
+      play: (name: string) => playRef.current(name),
+      clips: () => Array.from(actions.keys()),
+    };
+
     const loader = new GLTFLoader();
-    loader.loadAsync(modelUrl).then((gltf) => {
-      if (disposed) return;
-      model = gltf.scene;
-      // The export ships without normals, which leaves the shading faceted.
-      // Merge split vertices and compute smooth normals so edges read soft.
-      model.traverse((obj) => {
-        const mesh = obj as THREE.Mesh;
-        if (mesh.isMesh && mesh.geometry) {
-          const merged = mergeVertices(mesh.geometry, 1e-4);
-          merged.computeVertexNormals();
-          mesh.geometry.dispose();
-          mesh.geometry = merged;
+    loader.load(
+      modelUrl,
+      (gltf) => {
+        if (disposed) return;
+        const model = gltf.scene;
+        // Frame: center on origin, base on y=0.
+        const box = new THREE.Box3().setFromObject(model);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= box.min.y;
+        group.add(model);
+
+        const fitH = size.y * 1.34;
+        const dist = fitH / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+        camera.position.set(0, size.y * 0.52, dist);
+        camera.lookAt(0, size.y * 0.48, 0);
+
+        mixer = new THREE.AnimationMixer(model);
+        for (const clip of gltf.animations) {
+          actions.set(clip.name, mixer.clipAction(clip));
         }
-      });
-      // The Hunyuan3D export comes in upside down and facing -Z; a PI
-      // rotation around X rights it and turns it toward the camera.
-      model.rotation.x = Math.PI;
-      model.updateMatrixWorld(true);
-      // Frame the sculpt: center it, rest its feet at y=0, scale to ~1.55 tall.
-      const box = new THREE.Box3().setFromObject(model);
-      const size = box.getSize(new THREE.Vector3());
-      const center = box.getCenter(new THREE.Vector3());
-      const scale = size.y > 0 ? 1.55 / size.y : 1;
-      model.scale.setScalar(scale);
-      model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-      group.add(model);
-      camera.position.set(0, 0.95, 3.1);
-      camera.lookAt(0, 0.8, 0);
-      (window as unknown as Record<string, unknown>).__junoOmniAvatarReady = true;
-      callbacks.current.onReady?.();
-    }).catch((err: unknown) => {
-      if (disposed) return;
-      const message = err instanceof Error ? err.message : String(err);
-      (window as unknown as Record<string, unknown>).__junoOmniAvatarError = message;
-      callbacks.current.onError?.(message);
-    });
+        (window as unknown as { __junoClips?: string[] }).__junoClips = Array.from(actions.keys());
+        mixer.addEventListener('finished', (e) => {
+          const done = e.action as THREE.AnimationAction;
+          if (done !== actions.get('idle')) playClip('idle');
+        });
+        if (actions.has('idle')) playClip('idle');
+        (window as unknown as { __junoOmniAvatarReady?: boolean }).__junoOmniAvatarReady = true;
+        callbacks.current.onReady?.();
+      },
+      undefined,
+      (err) => {
+        if (disposed) return;
+        callbacks.current.onError?.(err instanceof Error ? err.message : 'Juno model failed to load');
+      }
+    );
 
     const clock = new THREE.Clock();
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const t = clock.getElapsedTime();
-      group.rotation.y = Math.sin(t * 0.35) * 0.22 + pointer.x * 0.25;
-      group.rotation.x = pointer.y * 0.06;
-      group.position.y = Math.sin(t * 1.35) * 0.022;
+      const dt = Math.min(clock.getDelta(), 0.05);
+      pointer.lerp(pointerTarget, 0.06);
+      group.rotation.y = pointer.x * 0.14;
+      group.rotation.x = pointer.y * 0.04;
+      mixer?.update(dt);
       renderer.render(scene, camera);
     };
     tick();
@@ -134,13 +177,11 @@ export function JunoStage({ modelUrl, onReady, onError }: JunoStageProps) {
       cancelAnimationFrame(raf);
       observer.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
-      scene.traverse((obj) => {
-        const mesh = obj as THREE.Mesh;
-        if (mesh.geometry) mesh.geometry.dispose();
-      });
+      window.removeEventListener('blur', onPointerReset);
+      mixer?.stopAllAction();
       renderer.dispose();
     };
   }, [modelUrl]);
 
-  return <canvas ref={canvasRef} className="avatar-canvas" aria-label="Juno Omni — Juno character model" />;
-}
+  return <canvas ref={canvasRef} className="avatar-canvas" aria-hidden="true" />;
+});

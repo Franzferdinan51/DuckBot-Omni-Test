@@ -3,9 +3,9 @@
   "name": "Juno",
   "file": "juno.glb",
   "format": "glb",
-  "sha256": "b827ffff245f5201b17d8e95e86f498d30a940b6e6065bb6eb759426cad009f3",
-  "bytes": 1210776,
+  "sha256": "20346f981b1eaa4618994bcfb643c8a0c0a5f90604b3a0e8b252f0b0a0547ee1",
+  "bytes": 1931392,
   "author": "Duckets \u2014 Hunyuan3D 2.1 generation, Dec 2026",
   "license": "Own work",
-  "notes": "Juno (the Muse agent) as a 3D character: black duck in a suit and sunglasses. Static unrigged GLB \u2014 rendered by JunoStage with a procedural idle, not the VRM clip player. Added at Duckets' order 2026-12-30, same asset as in Franzferdinan51/juno-omni."
+  "notes": "Juno (the Muse agent) as a 3D character: black duck in a suit and sunglasses. Rigged in Blender Dec 30, 2026: edges cleaned (merged verts, smooth weighted normals), 18-bone armature, four baked clips (idle, wave, bounce, talk) played by JunoStage through the standard stage handle. Original static Hunyuan3D sculpt backed up outside the repo."
 }

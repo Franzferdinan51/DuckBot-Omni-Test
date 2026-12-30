@@ -32,7 +32,7 @@ import {
   type OmniStatus,
   type PublicAppSettings
 } from './lib/api';
-import { OmniAudioCapture, OmniAudioPlayer } from './lib/omniAudio';
+import { OmniAudioCapture, OmniAudioPlayer, listAudioInputs, type AudioInputDevice } from './lib/omniAudio';
 import { OmniRealtimeClient } from './lib/omniClient';
 import { OmniVideoCapture } from './lib/omniVideo';
 import {
@@ -72,6 +72,14 @@ function readStoredNumber(key: string, fallback: number): number {
   }
 }
 
+function readStoredString(key: string, fallback: string): string {
+  try {
+    return window.localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function readStoredBool(key: string, fallback: boolean): boolean {
   try {
     const raw = window.localStorage.getItem(key);
@@ -90,6 +98,12 @@ function friendlyError(err: unknown): string {
     if (/NotFoundError|Requested device not found/i.test(err.message)) {
       return 'No microphone was found. Check your input device and try again.';
     }
+    if (/NotReadableError|TrackStartError|Could not start audio source|busy|blocked by the system/i.test(err.message)) {
+      return 'The microphone is busy or blocked. Close other apps using it, and check your system microphone privacy settings.';
+    }
+    if (/OverconstrainedError|ConstraintNotSatisfiedError/i.test(err.message)) {
+      return 'That microphone could not be opened. Try System default or another input device in Settings.';
+    }
     return err.message;
   }
   return String(err);
@@ -104,6 +118,12 @@ export default function App() {
   const [avatarState, setAvatarState] = useState<AvatarState>('idle');
   const [audioLevel, setAudioLevel] = useState(0);
   const [micLevel, setMicLevel] = useState(0);
+  const [micDevices, setMicDevices] = useState<AudioInputDevice[]>([]);
+  const [micDeviceId, setMicDeviceId] = useState(() => readStoredString('duckbot.micDeviceId', ''));
+  const [micDeviceLabel, setMicDeviceLabel] = useState('');
+  const [micTesting, setMicTesting] = useState(false);
+  const [micTestLevel, setMicTestLevel] = useState(0);
+  const [micTestError, setMicTestError] = useState('');
   const [transcript, setTranscript] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [engineBusy, setEngineBusy] = useState(false);
@@ -129,6 +149,9 @@ export default function App() {
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
   const clientRef = useRef<OmniRealtimeClient | null>(null);
   const captureRef = useRef<OmniAudioCapture | null>(null);
+  const micDeviceIdRef = useRef(micDeviceId);
+  const micTestingRef = useRef(false);
+  const micTesterRef = useRef<OmniAudioCapture | null>(null);
   const playerRef = useRef<OmniAudioPlayer | null>(null);
   const videoRef = useRef(new OmniVideoCapture());
   const modalityRef = useRef<'audio' | 'omni'>('audio');
@@ -142,6 +165,7 @@ export default function App() {
   const previewStreamRef = useRef<MediaStream | null>(null);
 
   phaseRef.current = phase;
+  micDeviceIdRef.current = micDeviceId;
   omniRef.current = omni;
   previewStreamRef.current = previewStream;
 
@@ -344,6 +368,7 @@ export default function App() {
     return () => {
       try {
         captureRef.current?.stop();
+        micTesterRef.current?.stop();
         videoRef.current.stop();
         clientRef.current?.disconnect();
       } catch {
@@ -415,16 +440,93 @@ export default function App() {
           }
         },
         onLevel: (rms) => {
-          setMicLevel(Math.min(1, rms * 3.6));
+          const next = Math.min(1, rms * 3.6);
+          setMicLevel((prev) => Math.max(next, prev * 0.86));
+        },
+        onDevice: (label) => {
+          setMicDeviceLabel(label);
         }
       });
     }
     return captureRef.current;
   }, []);
 
+  const refreshMicDevices = useCallback(async () => {
+    const devices = await listAudioInputs();
+    if (aloneRef.current) setMicDevices(devices);
+  }, []);
+
+  useEffect(() => {
+    void refreshMicDevices();
+    const mediaDevices = navigator.mediaDevices;
+    if (!mediaDevices?.addEventListener) return;
+    const onChange = () => {
+      void refreshMicDevices();
+    };
+    mediaDevices.addEventListener('devicechange', onChange);
+    return () => mediaDevices.removeEventListener('devicechange', onChange);
+  }, [refreshMicDevices]);
+
+  const selectMicDevice = useCallback(
+    (nextId: string) => {
+      const next = nextId || '';
+      micDeviceIdRef.current = next;
+      setMicDeviceId(next);
+      try {
+        if (next) window.localStorage.setItem('duckbot.micDeviceId', next);
+        else window.localStorage.removeItem('duckbot.micDeviceId');
+      } catch {
+        // ignore storage restrictions
+      }
+      captureRef.current?.setDeviceId(next || null);
+      setMicTestError('');
+      const chosen = micDevices.find((device) => device.deviceId === next);
+      showToast(next ? `Microphone: ${chosen?.label ?? 'selected'}` : 'Using system default microphone.');
+    },
+    [micDevices, showToast]
+  );
+
+  const testMic = useCallback(async () => {
+    if (micTestingRef.current || phaseRef.current === 'live' || phaseRef.current === 'connecting') return;
+    micTestingRef.current = true;
+    setMicTesting(true);
+    setMicTestError('');
+    setMicTestLevel(0);
+    const tester = new OmniAudioCapture({
+      onUnit: () => {},
+      onLevel: (rms) => {
+        const next = Math.min(1, rms * 3.6);
+        setMicTestLevel((prev) => Math.max(next, prev * 0.86));
+      },
+      onDevice: (label) => {
+        if (label) setMicDeviceLabel(label);
+      }
+    });
+    tester.setDeviceId(micDeviceIdRef.current || null);
+    micTesterRef.current = tester;
+    try {
+      await tester.start();
+      const active = tester.getActiveLabel();
+      if (active) setMicDeviceLabel(active);
+      await refreshMicDevices();
+      await new Promise((resolve) => window.setTimeout(resolve, 2600));
+    } catch (err) {
+      setMicTestError(friendlyError(err));
+    } finally {
+      tester.stop();
+      if (micTesterRef.current === tester) micTesterRef.current = null;
+      micTestingRef.current = false;
+      setMicTesting(false);
+      setMicTestLevel(0);
+    }
+  }, [refreshMicDevices]);
+
   const startCapture = useCallback(async () => {
     const capture = ensureCapture();
+    capture.setDeviceId(micDeviceIdRef.current || null);
     await capture.start();
+    const active = capture.getActiveLabel();
+    if (active) setMicDeviceLabel(active);
   }, [ensureCapture]);
 
   const clearTurnTimer = useCallback(() => {
@@ -485,15 +587,16 @@ export default function App() {
         setPreviewStream(stream);
       }
 
+      // Open the microphone before the websocket so mic problems surface
+      // immediately with a clear message instead of a half-open call.
+      await startCapture();
+
       const client = new OmniRealtimeClient({
         onSessionCreated: () => {
           if (!aloneRef.current) return;
           setPhase('live');
           setAvatarState('listening');
           stageRef.current?.wave();
-          void startCapture().catch((err) => {
-            finishCall({ message: friendlyError(err) });
-          });
         },
         onTextDelta: (text) => {
           textRef.current += text;
@@ -719,6 +822,7 @@ export default function App() {
       <div className="stage" aria-hidden="true">
         {selectedAvatar.format === 'glb' ? (
           <JunoStage
+            ref={stageRef}
             modelUrl={avatarUrl(selectedAvatar)}
             onReady={() => {
               setAvatarReady(true);
@@ -1052,6 +1156,15 @@ export default function App() {
         settings={settings}
         cameraOn={cameraOn}
         cameraFacing={cameraFacing}
+        micDevices={micDevices}
+        micDeviceId={micDeviceId}
+        micDeviceLabel={micDeviceLabel}
+        micTesting={micTesting}
+        micTestLevel={micTestLevel}
+        micTestError={micTestError}
+        onSelectMicDevice={selectMicDevice}
+        onRefreshMicDevices={refreshMicDevices}
+        onTestMic={testMic}
         muted={muted || volume === 0}
         reducedMotion={reducedMotion}
         volume={volume}
