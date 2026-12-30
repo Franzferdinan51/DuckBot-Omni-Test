@@ -18,7 +18,7 @@ DuckBot Omni is a browser application plus an optional PWA shell, backed by a lo
   ```bash
   tailscale serve --bg --https=8450 http://127.0.0.1:3456
   ```
-- PWA manifest, maskable icons, service worker, safe-area CSS, and 84 px touch targets are already in place (`web/public/manifest.webmanifest`, `web/public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`).
+- PWA manifest with a dedicated maskable icon, service worker that precaches the app shell and hashed bundles, safe-area CSS, an 84 px orb, and 44 px minimum controls on coarse pointers are in place (`web/public/manifest.webmanifest`, `icon-maskable-512.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`).
 - Native shells mostly add background mic access, App Store distribution, and local-network mDNS; they can wrap the verified web app later.
 
 ## Running on another desktop OS
@@ -36,7 +36,7 @@ DuckBot Omni is a browser application plus an optional PWA shell, backed by a lo
    ```
 5. Open `http://127.0.0.1:3456`, Settings → Start engine → tap the orb.
 
-`scripts/setup-engine.sh` currently includes macOS/Metal defaults; on Windows/Linux, build `llama.cpp-omni` manually and set `DUCK_BOT_OMNI_BIN`.
+`scripts/setup-engine.sh` supports macOS and Linux (`CMAKE_ARGS` passes optional CMake flags such as `-DGGML_CUDA=ON`). On Windows, build `llama.cpp-omni` manually with CMake and set `DUCK_BOT_OMNI_BIN`. On non-Apple hosts, set `DUCK_BOT_OMNI_VISION_BACKEND` only if your `llama-omni-server` build requires an explicit vision backend; otherwise it is left unset. Engine stop uses platform-appropriate termination but has not been run on Windows yet.
 
 ## Phone setup
 

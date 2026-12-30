@@ -129,6 +129,32 @@ export class OmniAudioCapture {
     }
   }
 
+  /**
+   * Call synchronously inside a click/tap handler (before any await) so iOS
+   * Safari creates the capture AudioContext while it still has a gesture.
+   */
+  prime(): void {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+      return;
+    }
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      const ctx = new Ctx();
+      this.ctx = ctx;
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
+    } catch {
+      // start() will surface a real failure if Web Audio is unusable.
+    }
+  }
+
   private emitUnit(oneSecond: Float32Array, sourceRate: number): void {
     const samples = this.muted ? new Float32Array(oneSecond.length) : oneSecond;
     const resampled = resampleLinear(samples, sourceRate, TARGET_SAMPLE_RATE);
@@ -162,10 +188,14 @@ export class OmniAudioCapture {
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) throw new Error('Web Audio API is unavailable in this browser.');
 
-    const ctx = new Ctx();
+    const ctx = this.ctx ?? new Ctx();
     this.ctx = ctx;
     if (ctx.state === 'suspended') {
-      await ctx.resume();
+      try {
+        await ctx.resume();
+      } catch {
+        // iOS may still reject resume; the unit interval will stay silent.
+      }
     }
 
     const source = ctx.createMediaStreamSource(this.stream);

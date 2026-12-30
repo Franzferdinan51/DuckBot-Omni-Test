@@ -55,7 +55,7 @@ import {
   OmniUnreachableError,
   checkOmniBackendStatus
 } from './omni-bridge.js';
-import { isAllowedOrigin, isSameOrigin } from './origin.js';
+import { isAllowedRequestOrigin } from './origin.js';
 import { resolveSafePhotoPath } from './photos.js';
 import {
   applyReflectionSelections,
@@ -89,7 +89,21 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const WEB_DIST_DIR = path.resolve(__dirname, '../../web/dist');
 
-const HOST = process.env.HOST || '127.0.0.1';
+const REQUESTED_HOST = process.env.HOST || '127.0.0.1';
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+const ALLOW_NON_LOOPBACK =
+  process.env.DUCK_BOT_OMNI_ALLOW_NON_LOOPBACK === '1' ||
+  process.env.DUCK_BOT_OMNI_ALLOW_NON_LOOPBACK === 'true';
+const HOST =
+  LOOPBACK_HOSTS.has(REQUESTED_HOST) || ALLOW_NON_LOOPBACK
+    ? REQUESTED_HOST
+    : '127.0.0.1';
+if (HOST !== REQUESTED_HOST) {
+  console.warn(
+    `[duckbot-omni] HOST=${REQUESTED_HOST} is non-loopback and the local API is unauthenticated; ` +
+      'binding to 127.0.0.1 instead. Set DUCK_BOT_OMNI_ALLOW_NON_LOOPBACK=1 to override explicitly.'
+  );
+}
 const PORT = Number(process.env.PORT || 3456);
 
 const mcpManager = new McpManager();
@@ -121,11 +135,7 @@ app.use((req, res, next) => {
   const origin = req.headers.origin;
   const extraOrigins =
     activeLanPort !== null ? getAllowedLanOrigins(activeLanPort) : new Set<string>();
-  if (
-    origin &&
-    !isAllowedOrigin(origin, extraOrigins) &&
-    !isSameOrigin(origin, req.headers.host)
-  ) {
+  if (!isAllowedRequestOrigin(origin, req.headers.host, extraOrigins)) {
     res.status(403).json({ error: 'Origin not allowed.' });
     return;
   }
@@ -137,10 +147,7 @@ app.use(
     const origin = req.headers.origin;
     const extraOrigins =
       activeLanPort !== null ? getAllowedLanOrigins(activeLanPort) : new Set<string>();
-    const allowed =
-      !origin ||
-      isAllowedOrigin(origin, extraOrigins) ||
-      isSameOrigin(origin, req.headers.host);
+    const allowed = isAllowedRequestOrigin(origin, req.headers.host, extraOrigins);
     callback(null, {
       origin: allowed,
       credentials: true,
@@ -338,7 +345,7 @@ app.get('/api/lan/session', async (req, res) => {
   res.json({ isLan: true, paired: Boolean(device), device: device ?? null });
 });
 
-app.get('/api/lan/status', async (_req, res) => {
+app.get('/api/lan/status', async (req, res) => {
   const settings = await loadSettings();
   const ips = getLanIps();
   const urls = activeLanPort ? ips.map((ip) => `https://${ip}:${activeLanPort}/`) : [];
@@ -347,7 +354,8 @@ app.get('/api/lan/status', async (_req, res) => {
     configuredEnabled: settings.lanModeEnabled,
     port: activeLanPort ?? settings.lanPort,
     urls,
-    activePin: lanAuth.getActivePin(),
+    // Never disclose the live pairing PIN to an already-paired LAN device.
+    activePin: isLanRequest(req) ? null : lanAuth.getActivePin(),
     devices: await lanAuth.listDevices()
   });
 });
@@ -373,7 +381,7 @@ app.post('/api/lan/toggle', async (req, res) => {
       enabled: activeLanPort !== null,
       port: activeLanPort ?? port,
       urls: activeLanPort ? ips.map((ip) => `https://${ip}:${activeLanPort}/`) : [],
-      activePin: lanAuth.getActivePin(),
+      activePin: isLanRequest(req) ? null : lanAuth.getActivePin(),
       devices: await lanAuth.listDevices()
     });
   } catch (err) {

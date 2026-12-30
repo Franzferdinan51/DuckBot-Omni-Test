@@ -108,7 +108,7 @@ export async function cleanupStaleLlamaServer(filePath = LLAMA_PID_FILE): Promis
   }
 
   try {
-    process.kill(entry.pid, 'SIGTERM');
+    process.kill(entry.pid, process.platform === 'win32' ? undefined : 'SIGTERM');
   } catch {
     await clearPidFile(filePath);
     return { reaped: false };
@@ -124,7 +124,7 @@ export async function cleanupStaleLlamaServer(filePath = LLAMA_PID_FILE): Promis
   }
 
   try {
-    process.kill(entry.pid, 'SIGKILL');
+    process.kill(entry.pid, process.platform === 'win32' ? undefined : 'SIGKILL');
   } catch {
     // Already exited.
   }

@@ -19,6 +19,15 @@ export function isSameOrigin(
   }
 }
 
+/** HTTP and same-origin guard used for both the Express app and WebSocket upgrades. */
+export function isAllowedRequestOrigin(
+  origin: string | undefined,
+  host: string | undefined,
+  extraAllowedOrigins: ReadonlySet<string> = new Set()
+): boolean {
+  return !origin || isAllowedOrigin(origin, extraAllowedOrigins) || isSameOrigin(origin, host);
+}
+
 export function isAllowedOrigin(
   origin: string,
   extraAllowedOrigins: ReadonlySet<string> = new Set()

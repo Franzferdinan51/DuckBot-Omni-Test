@@ -25,7 +25,7 @@ The server is adapted from [My Marimo](https://github.com/Franzferdinan51/my-mar
 - **Vision** — toggle the camera and DuckBot sees frames from the live call's video stream (front/rear camera flip on mobile).
 - **3D avatar stage** — three.js + `@pixiv/three-vrm`, MToon, custom lighting, gentle orbital rings, pointer-reactive head/eye tracking, responsive portrait framing for phones. No post-processing wash: the look is tuned by hand and checked in real screenshots.
 - **Local-only runtime** — the server can build and manage `llama-omni-server` itself, check the model pack, download/monitor the managed engine, and expose a one-click start/stop in Settings.
-- **Phone-ready PWA** — installable manifest, service worker, PNG icons, safe-area and touch targets, HTTPS over Tailscale Serve so mic and camera permission work on a phone.
+- **Phone-ready PWA** — installable manifest with a dedicated maskable icon, service worker that precaches the app shell and hashed bundles, safe-area CSS, large orb and 44 px minimum controls on touch devices, HTTPS over Tailscale Serve so mic and camera permission work on a phone.
 - **Bounded, sensible defaults** — Q4_K_M MiniCPM-o 5.5 by default; model weights are never bundled in this repo.
 
 ## Quick start
@@ -52,7 +52,7 @@ If you do not already have `llama-omni-server` built, run:
 npm run setup:engine
 ```
 
-`setup:engine` clones `OpenBMB/llama.cpp-omni` into `~/llama.cpp-omni` if needed and builds `llama-omni-server` with Metal on macOS. Set `DUCK_BOT_OMNI_BIN` to point elsewhere.
+`setup:engine` clones `OpenBMB/llama.cpp-omni` into `~/llama.cpp-omni` if needed and builds `llama-omni-server` on macOS or Linux. Set `DUCK_BOT_OMNI_BIN` to point elsewhere. On Linux, pass flags such as `CMAKE_ARGS="-DGGML_CUDA=ON"` or `"-DGGML_VULKAN=ON"` as needed; Windows requires a manual CMake build (see [`docs/PLATFORMS.md`](docs/PLATFORMS.md)).
 
 ### 2. Model weights
 
@@ -137,11 +137,11 @@ Everything below was run on the Mac Studio (Apple M5 Max) on **2026-12-30**. Det
 
 | Check | Result |
 | --- | --- |
-| Server unit tests (`npm --workspace=server test`) | **39 / 39 pass** |
-| Typecheck + production build | **clean** (web bundle 1,075.67 kB / 284.35 kB gzip; CSS 27.61 kB / 7.02 kB gzip) |
+| Server unit tests (`npm --workspace=server test`) | **40 / 40 pass** |
+| Typecheck + production build | **clean** (web JS 1,075.94 kB raw / 281,031 B gzip via `gzip -c`; CSS 27.86 kB / 7,062 B gzip) |
 | UI verification (`scripts/verify-ui.mjs`, real Chrome + real server + real engine) | **20 / 20 pass** (desktop 1440×900, phone 390×844) |
 | Same UI suite over Tailscale HTTPS | **20 / 20 pass** (after the same-origin origin fix) |
-| Voice round-trip (`scripts/verify-omni.mjs`, real speech fixture → `/ws/omni` → engine) | **pass** — full text `"Ducks can sleep with one eye open to stay alert for predators."`, **4 TTS audio chunks (372,480 B)** returned |
+| Voice round-trip (`scripts/verify-omni.mjs`, real speech fixture → `/ws/omni` → engine) | **pass** — full text `"Ducks can sleep with one eye open to stay alert for predators."`, plus TTS audio; captured run returned **4 chunks (372,480 B)**, repeated runs returned 1–4 chunks depending on timing while always returning the full text |
 | Camera preview + live vision session | **pass** — preview opened with frames, live session with vision stayed Live and closed cleanly, zero console errors (headless Chrome fake camera) |
 | Avatar/motion/clip assets | VRM and 11 clips load; SHA-256 checksums committed in `SHA256SUMS` files |
 
@@ -149,7 +149,8 @@ Everything below was run on the Mac Studio (Apple M5 Max) on **2026-12-30**. Det
 
 - A **physical iPhone / Android phone** with real mic and camera hardware (the Tailscale HTTPS phone viewport was verified in Chrome with fake media devices, not on a handset yet).
 - **Windows and Linux** hosts (the web app is platform-neutral; only macOS has been exercised).
-- Safari/Firefox real-device audio behavior (iOS audio-unlock `prime()` is wired, but not tested on hardware).
+- Safari/Firefox real-device audio behavior (iOS audio-unlock `prime()` is wired for both playback and capture, but not tested on hardware).
+- A full offline PWA launch after first visit (service worker install and assets are present; offline cold-start behavior is not yet exercised on a phone).
 - Low-latency tuning on other GPUs; the voice run above is the Q4_K_M model on Apple Silicon Metal.
 - The LAN pairing/PIN flow on a real second device.
 

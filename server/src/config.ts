@@ -18,7 +18,7 @@ function defaultModelDir(): string {
   if (envDir) return path.resolve(envDir);
   const local = path.join(os.homedir(), 'model-downloads', 'MiniCPM-o-5_5-Q4_K_M');
   if (fsSync.existsSync(path.join(local, 'MiniCPM-o-5_5-Q4_K_M.gguf'))) return local;
-  return path.join(DATA_DIR, 'models', 'MiniCPM-o-5_5');
+  return path.join(DATA_DIR, 'models', 'MiniCPM-o-5_5-Q4_K_M');
 }
 
 export const NOTES_DIR = path.join(DATA_DIR, 'notes');
@@ -341,7 +341,7 @@ export function sanitizeMcpConfig(raw: Partial<McpConfig>): McpConfig {
 async function writeJsonAtomic(filePath: string, data: unknown): Promise<void> {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   const tmpPath = `${filePath}.tmp`;
-  await fs.writeFile(tmpPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+  await fs.writeFile(tmpPath, `${JSON.stringify(data, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
   await fs.rename(tmpPath, filePath);
 }
 

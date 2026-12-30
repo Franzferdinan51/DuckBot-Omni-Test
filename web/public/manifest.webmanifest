@@ -2,9 +2,11 @@
   "name": "DuckBot Omni",
   "short_name": "DuckBot",
   "description": "A real-time 3D omni companion powered by MiniCPM-o 5.5.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#05060e",
   "theme_color": "#05060e",
@@ -23,7 +25,7 @@
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

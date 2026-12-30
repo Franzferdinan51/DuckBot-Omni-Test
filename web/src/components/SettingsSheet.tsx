@@ -220,7 +220,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             </div>
             <ul className="tips-list">
               <li>Tap the orb or press Space to start a full-duplex call. DuckBot listens while speaking, so you can interrupt naturally.</li>
-              <li>Speech runs locally through the Mac Studio's Metal GPU. No cloud voice service is used.</li>
+              <li>Speech runs locally through the local GPU. No cloud voice service is used.</li>
               <li>Camera frames stay on your local network and are sent only while a call is live.</li>
               <li>Install this page to your home screen on iOS or Android for a full-screen app.</li>
             </ul>

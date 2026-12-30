@@ -72,8 +72,9 @@ input:focus-visible {
 .app-shell {
   position: relative;
   width: 100vw;
+  height: 100vh;
   height: 100dvh;
-  min-height: 560px;
+  min-height: 0;
   overflow: hidden;
   isolation: isolate;
   background:
@@ -1308,6 +1309,7 @@ input:focus-visible {
 
 .settings-sheet {
   width: min(560px, 100%);
+  max-height: min(780px, calc(100vh - 40px));
   max-height: min(780px, calc(100dvh - 40px));
   display: flex;
   flex-direction: column;
@@ -1853,6 +1855,7 @@ input:focus-visible {
 
   .settings-sheet {
     width: 100%;
+    max-height: calc(100vh - 26px);
     max-height: calc(100dvh - 26px);
     border-radius: 22px 22px 0 0;
     border-bottom: none;
@@ -1911,6 +1914,33 @@ input:focus-visible {
   .orb-core {
     width: 68px;
     height: 68px;
+  }
+}
+
+@media (pointer: coarse) {
+  .icon-button,
+  .dock-tool {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mini-action {
+    min-height: 44px;
+  }
+
+  .preview-close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-height: 520px) {
+  .hero-copy {
+    display: none;
+  }
+
+  .dock-wrap {
+    padding-bottom: calc(8px + var(--safe-bottom));
   }
 }
 

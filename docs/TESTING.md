@@ -7,11 +7,11 @@ Everything here was run on the Mac Studio (Apple M5 Max, 128 GB, macOS) with Min
 | Check | Command | Result |
 | --- | --- | --- |
 | Typecheck both workspaces | `npm run typecheck` | exit 0 |
-| Production build | `npm run build` | exit 0 — web bundle 1,075.67 kB (284.35 kB gzip), CSS 27.61 kB (7.02 kB gzip) |
-| Server unit tests | `npm --workspace=server test` | **39 tests, 12 suites, 39 pass, 0 fail** |
+| Production build | `npm run build` | exit 0 — web JS 1,075.94 kB raw / 281,031 B gzip via `gzip -c` (Vite reports 284.40 kB gzip), CSS 27.86 kB / 7,062 B gzip |
+| Server unit tests | `npm --workspace=server test` | **40 tests, 12 suites, 40 pass, 0 fail** |
 | Browser UI verification (local HTTP) | `npm run verify:ui` | **20 / 20 pass** |
 | Browser UI verification (Tailscale HTTPS) | `DUCK_BOT_URL=https://<your-mac>.<your-tailnet>.ts.net:8450 npm run verify:ui` | **20 / 20 pass** |
-| Real speech round-trip | `npm run verify:omni -- --audio /tmp/duckbot-test.f32 --timeout-ms 70000` | **pass** — full text + 4 TTS chunks (372,480 B) |
+| Real speech round-trip | `npm run verify:omni -- --audio /tmp/duckbot-test.f32 --timeout-ms 70000` | **pass** — full text + TTS audio; captured run returned 4 chunks (372,480 B); repeated runs returned 1–4 chunks depending on timing, with the full text each time |
 | Live vision session | headless Chrome fake camera → camera on → start call | **pass** — Live for 4.5 s, preview visible, 0 console errors |
 
 ## 1. UI verification (`scripts/verify-ui.mjs`)
@@ -105,7 +105,7 @@ Key findings:
 
 ## 3. Server tests
 
-`npm --workspace=server test` runs Node's built-in test runner over 12 suites / 39 tests: settings/config, runtime args and `omni_init` payload, origin allowlist + same-origin, LAN auth, bridge protocol, memory, tools, reflection, etc. All 39 pass.
+`npm --workspace=server test` runs Node's built-in test runner over 12 suites / 40 tests: settings/config, runtime args and `omni_init` payload, origin allowlist + same-origin, LAN auth (including pairing PIN lockout), bridge protocol, memory, tools, reflection, etc. All 40 pass.
 
 ## 4. Assets
 

@@ -350,28 +350,33 @@ export default function App() {
     }
   }, [engineBusy, phase, refreshStatus, showToast]);
 
-  const startCapture = useCallback(async () => {
-    if (captureRef.current) return;
-    const capture = new OmniAudioCapture({
-      onUnit: (audioBase64) => {
-        const client = clientRef.current;
-        if (!client || !client.isReady()) return;
-        const modality = modalityRef.current;
-        if (modality === 'omni') {
-          const frame = videoRef.current.captureFrame();
-          if (!frame) return;
-          client.appendUnit({ audioBase64, videoFrameBase64: frame, modality });
-        } else {
-          client.appendUnit({ audioBase64, modality });
+  const ensureCapture = useCallback(() => {
+    if (!captureRef.current) {
+      captureRef.current = new OmniAudioCapture({
+        onUnit: (audioBase64) => {
+          const client = clientRef.current;
+          if (!client || !client.isReady()) return;
+          const modality = modalityRef.current;
+          if (modality === 'omni') {
+            const frame = videoRef.current.captureFrame();
+            if (!frame) return;
+            client.appendUnit({ audioBase64, videoFrameBase64: frame, modality });
+          } else {
+            client.appendUnit({ audioBase64, modality });
+          }
+        },
+        onLevel: (rms) => {
+          setMicLevel(Math.min(1, rms * 3.6));
         }
-      },
-      onLevel: (rms) => {
-        setMicLevel(Math.min(1, rms * 3.6));
-      }
-    });
-    captureRef.current = capture;
-    await capture.start();
+      });
+    }
+    return captureRef.current;
   }, []);
+
+  const startCapture = useCallback(async () => {
+    const capture = ensureCapture();
+    await capture.start();
+  }, [ensureCapture]);
 
   const clearTurnTimer = useCallback(() => {
     if (turnCloseTimerRef.current) {
@@ -412,6 +417,8 @@ export default function App() {
       const player = ensurePlayer();
       player.setVolume(volume);
       player.prime();
+      // Prime capture inside the same tap gesture for iOS Safari.
+      ensureCapture().prime();
 
       if (modality === 'omni' && !videoRef.current.getMediaStream()) {
         const stream = await videoRef.current.start('camera', {
@@ -507,7 +514,7 @@ export default function App() {
     } catch (err) {
       finishCall({ message: friendlyError(err) });
     }
-  }, [cameraFacing, cameraOn, clearTurnTimer, ensurePlayer, finishCall, scheduleTurnClose, showToast, startCapture, startEngine, volume]);
+  }, [cameraFacing, cameraOn, clearTurnTimer, ensureCapture, ensurePlayer, finishCall, scheduleTurnClose, showToast, startCapture, startEngine, volume]);
 
   const endCall = useCallback(() => {
     finishCall();
@@ -520,7 +527,7 @@ export default function App() {
       showToast('MiniCPM-o is still warming up.');
     } else if (phase === 'offline' || phase === 'error') {
       if (!serverOnline) {
-        showToast('Backend server is unreachable. Start the server on the Mac Studio.');
+        showToast('Backend server is unreachable. Start the local server.');
       } else {
         void startEngine();
       }
@@ -734,7 +741,7 @@ export default function App() {
           talk back.
         </h1>
         <p>
-          A real-time 3D companion running completely on the Mac Studio. No cloud voice,
+          A real-time 3D companion running completely on your local machine. No cloud voice,
           no text-only fallback — full duplex speech with optional vision.
         </p>
         <div className="hero-meta">
@@ -758,7 +765,7 @@ export default function App() {
           </div>
           <div className="engine-title">{engineOn ? 'MiniCPM-o 5.5' : busy ? 'Warming up…' : 'Standby'}</div>
           <div className="engine-sub">
-            {engineOn ? 'Full-duplex omni · TTS ready' : busy ? 'Loading weights on Metal' : 'Local llama-omni-server'}
+            {engineOn ? 'Full-duplex omni · TTS ready' : busy ? 'Loading weights on local GPU' : 'Local llama-omni-server'}
           </div>
           <div className="meter-row">
             <span>Model pack</span>
@@ -853,7 +860,7 @@ export default function App() {
         {!serverOnline ? (
           <div className="notice">
             <WifiOff size={15} />
-            <span>Backend server is offline. On the Mac Studio run <code>npm run dev:server</code>.</span>
+            <span>Backend server is offline. Run <code>npm run dev:server</code> on the host.</span>
             <button className="notice-action" onClick={() => void refreshStatus()}>
               <RefreshCw size={12} /> Retry
             </button>
@@ -865,7 +872,7 @@ export default function App() {
             <div className="wake-copy">
               <span className="eyebrow">The model is sleeping</span>
               <strong>Wake MiniCPM-o 5.5</strong>
-              <p>Local Q4_K_M omni model · 24.7 GB on disk · first load takes a moment on Metal.</p>
+              <p>Local Q4_K_M omni model · 24.7 GB on disk · first load takes a moment on the local GPU.</p>
             </div>
             <button className="primary-button" onClick={() => void startEngine()} disabled={busy}>
               {busy ? <RefreshCw size={15} className="spin" /> : <Sparkles size={15} />}
@@ -879,7 +886,7 @@ export default function App() {
             <span className="spinner-ring small" />
             <div>
               <strong>{phase === 'starting' ? 'Waking the model' : 'Opening the live channel'}</strong>
-              <span>{phase === 'starting' ? 'Loading MiniCPM-o 5.5 on the Mac Studio GPU…' : 'Handshaking with llama-omni-server…'}</span>
+              <span>{phase === 'starting' ? 'Loading MiniCPM-o 5.5 on the local GPU…' : 'Handshaking with llama-omni-server…'}</span>
             </div>
           </div>
         ) : null}

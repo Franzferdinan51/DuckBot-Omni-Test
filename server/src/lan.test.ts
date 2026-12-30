@@ -57,6 +57,27 @@ describe('LanAuthManager', () => {
     }
   });
 
+  it('locks pairing after five wrong PIN attempts and requires a fresh PIN', async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'marimo-lan-lock-'));
+    try {
+      const manager = new LanAuthManager(path.join(tmp, 'lan-devices.json'));
+      const { pin } = manager.startPairing(60_000);
+      for (let i = 0; i < 5; i += 1) {
+        const bad = await manager.verifyPin('000000', 'Phone');
+        assert.equal(bad.ok, false);
+      }
+      assert.equal(manager.getActivePin(), null);
+      const locked = await manager.verifyPin(pin, 'Phone');
+      assert.equal(locked.ok, false);
+      if (!locked.ok) assert.match(locked.error, /Too many|No active pairing/i);
+      const fresh = manager.startPairing(60_000);
+      const good = await manager.verifyPin(fresh.pin, 'Phone');
+      assert.equal(good.ok, true);
+    } finally {
+      await fs.rm(tmp, { recursive: true, force: true });
+    }
+  });
+
   it('parses cookie headers safely', () => {
     assert.equal(parseCookieValue('foo=bar; marimo_lan_token=abc%2B123; x=y', LAN_COOKIE_NAME), 'abc+123');
     assert.equal(parseCookieValue(undefined, LAN_COOKIE_NAME), null);

@@ -89,7 +89,7 @@ Other conventions:
 - Exposes `GET /api/runtime/status`, `POST /api/runtime/start`, `POST /api/runtime/stop`, model pack inspection, and onboarding endpoints.
 - Streams the last log lines into the status payload for the Settings sheet.
 
-`scripts/setup-engine.sh` is the reproducible bootstrap: it checks the binary, clones `OpenBMB/llama.cpp-omni` if absent, builds `llama-omni-server` with Metal, and prints the model-folder hint.
+`scripts/setup-engine.sh` is the reproducible bootstrap: it checks the binary, clones `OpenBMB/llama.cpp-omni` if absent, builds `llama-omni-server` (macOS Metal by default; Linux with optional `CMAKE_ARGS`), and prints the model-folder hint. Windows builds manually with CMake.
 
 ## Avatar stage
 

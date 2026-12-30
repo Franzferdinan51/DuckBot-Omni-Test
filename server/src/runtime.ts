@@ -16,7 +16,7 @@ import {
 const execFileAsync = promisify(execFile);
 
 export const MODELS_DIR = path.join(DATA_DIR, 'models');
-export const DEFAULT_OMNI_MODEL_DIR = path.join(MODELS_DIR, 'MiniCPM-o-5_5');
+export const DEFAULT_OMNI_MODEL_DIR = path.join(MODELS_DIR, 'MiniCPM-o-5_5-Q4_K_M');
 export const BIN_DIR = path.join(DATA_DIR, 'bin');
 export const OMNI_OUTPUT_DIR = path.join(DATA_DIR, 'omni-output');
 export const MIN_RECOMMENDED_DISK_BYTES = 26 * 1024 ** 3; // ~26 GB free recommended
@@ -438,15 +438,23 @@ export function buildOmniInitPayload(options: {
   outputDir: string;
   visionBackend?: 'metal' | 'coreml' | 'trt';
 }): Record<string, unknown> {
-  return {
+  const envBackend = process.env.DUCK_BOT_OMNI_VISION_BACKEND?.trim();
+  const envValid =
+    envBackend === 'metal' || envBackend === 'coreml' || envBackend === 'trt'
+      ? envBackend
+      : undefined;
+  const visionBackend =
+    options.visionBackend ?? envValid ?? (process.platform === 'darwin' ? 'metal' : undefined);
+  const payload: Record<string, unknown> = {
     media_type: 2,
     duplex_mode: true,
     use_tts: true,
     fc_mode: options.fcMode,
-    vision_backend: options.visionBackend ?? 'metal',
     vision_coreml_model_path: '',
     output_dir: options.outputDir
   };
+  if (visionBackend) payload.vision_backend = visionBackend;
+  return payload;
 }
 
 export class LlamaOmniManager {
@@ -631,15 +639,16 @@ export class LlamaOmniManager {
       await clearPidFile(LLAMA_PID_FILE);
       return;
     }
+    const isWindows = process.platform === 'win32';
     try {
-      child.kill('SIGTERM');
+      child.kill(isWindows ? undefined : 'SIGTERM');
     } catch {
       // already exited
     }
     await new Promise<void>((resolve) => {
       const timer = setTimeout(() => {
         try {
-          child.kill('SIGKILL');
+          child.kill(isWindows ? undefined : 'SIGKILL');
         } catch {
           // ignore
         }

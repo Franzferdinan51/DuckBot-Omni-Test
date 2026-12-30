@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
-# Build the local llama.cpp-omni engine used by DuckBot Omni.
+# Build the local llama.cpp-omni engine used by DuckBot Omni (macOS and Linux).
 set -euo pipefail
+
+OS="$(uname -s)"
+case "$OS" in
+  Darwin|Linux) ;;
+  *)
+    echo "setup-engine.sh supports macOS and Linux. On Windows, build llama-omni-server with CMake (see docs/PLATFORMS.md)." >&2
+    exit 1
+    ;;
+esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENGINE_DIR="${DUCK_BOT_OMNI_SRC:-$HOME/llama.cpp-omni}"
@@ -18,12 +27,23 @@ if [[ ! -d "$ENGINE_DIR/.git" ]]; then
 fi
 
 CMAKE="${CMAKE_BIN:-$(command -v cmake || true)}"
-[[ -x "$CMAKE" ]] || CMAKE="/opt/homebrew/bin/cmake"
-[[ -x "$CMAKE" ]] || { echo "cmake is required. Install it with: brew install cmake ninja"; exit 1; }
+if [[ -z "$CMAKE" && "$OS" == "Darwin" && -x "/opt/homebrew/bin/cmake" ]]; then
+  CMAKE="/opt/homebrew/bin/cmake"
+fi
+if [[ -z "$CMAKE" || ! -x "$CMAKE" ]]; then
+  if [[ "$OS" == "Darwin" ]]; then
+    echo "cmake is required. Install it with: brew install cmake ninja" >&2
+  else
+    echo "cmake is required. Install it with your package manager (e.g. sudo apt install cmake ninja-build)." >&2
+  fi
+  exit 1
+fi
 
-echo "→ Configuring llama.cpp-omni (Metal)"
+echo "→ Configuring llama.cpp-omni ($OS)"
 cd "$ENGINE_DIR"
-"$CMAKE" -B build -DCMAKE_BUILD_TYPE=Release
+# Optional extra CMake flags, e.g. CMAKE_ARGS="-DGGML_CUDA=ON" or "-DGGML_VULKAN=ON".
+EXTRA_CMAKE_ARGS=( ${CMAKE_ARGS:-} )
+"$CMAKE" -B build -DCMAKE_BUILD_TYPE=Release ${EXTRA_CMAKE_ARGS[@]+"${EXTRA_CMAKE_ARGS[@]}"}
 echo "→ Building llama-omni-server"
 "$CMAKE" --build build --target llama-omni-server -j "${BUILD_JOBS:-8}"
 ls -lh "$BIN"

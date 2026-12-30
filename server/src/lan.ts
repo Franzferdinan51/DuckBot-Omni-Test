@@ -187,7 +187,12 @@ export async function ensureLanCertificate(): Promise<{ cert: Buffer; key: Buffe
 
 export class LanAuthManager {
   private activePin: { pin: string; expiresAtMs: number } | null = null;
+  private failedPinAttempts = 0;
+  private pinLockedUntilMs = 0;
   private devicesPath: string;
+
+  private static readonly MAX_PIN_ATTEMPTS = 5;
+  private static readonly PIN_LOCK_MS = 60_000;
 
   constructor(devicesPath = LAN_DEVICES_PATH) {
     this.devicesPath = devicesPath;
@@ -197,6 +202,8 @@ export class LanAuthManager {
     const pin = String(crypto.randomInt(100000, 1000000));
     const expiresAtMs = Date.now() + ttlMs;
     this.activePin = { pin, expiresAtMs };
+    this.failedPinAttempts = 0;
+    this.pinLockedUntilMs = 0;
     return { pin, expiresAt: new Date(expiresAtMs).toISOString() };
   }
 
@@ -225,7 +232,7 @@ export class LanAuthManager {
   private async saveDevices(devices: PairedDeviceRecord[]): Promise<void> {
     await fs.mkdir(path.dirname(this.devicesPath), { recursive: true });
     const tmp = `${this.devicesPath}.tmp`;
-    await fs.writeFile(tmp, `${JSON.stringify(devices, null, 2)}\n`, 'utf8');
+    await fs.writeFile(tmp, `${JSON.stringify(devices, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
     await fs.rename(tmp, this.devicesPath);
   }
 
@@ -244,16 +251,29 @@ export class LanAuthManager {
     deviceName = 'Paired device'
   ): Promise<{ ok: true; token: string; device: PairedDevicePublic } | { ok: false; error: string }> {
     const active = this.activePin;
-    if (!active || Date.now() > active.expiresAtMs) {
+    const nowMs = Date.now();
+    if (nowMs < this.pinLockedUntilMs) {
+      return { ok: false, error: 'Too many incorrect pairing attempts. Wait a minute and start pairing again.' };
+    }
+    if (!active || nowMs > active.expiresAtMs) {
       this.activePin = null;
       return { ok: false, error: 'No active pairing PIN. Start pairing on the host machine.' };
     }
     const cleaned = pin.replace(/\D/g, '').trim();
     if (!safeEqual(cleaned, active.pin)) {
+      this.failedPinAttempts += 1;
+      if (this.failedPinAttempts >= LanAuthManager.MAX_PIN_ATTEMPTS) {
+        this.activePin = null;
+        this.pinLockedUntilMs = nowMs + LanAuthManager.PIN_LOCK_MS;
+        this.failedPinAttempts = 0;
+        return { ok: false, error: 'Too many incorrect pairing attempts. Start pairing again on the host machine.' };
+      }
+      await new Promise((resolve) => setTimeout(resolve, 150));
       return { ok: false, error: 'Incorrect pairing PIN.' };
     }
 
     this.activePin = null;
+    this.failedPinAttempts = 0;
     const token = crypto.randomBytes(32).toString('base64url');
     const now = new Date().toISOString();
     const safeName = deviceName.trim().slice(0, 60) || 'Paired device';

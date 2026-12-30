@@ -1,10 +1,36 @@
-const CACHE = 'duckbot-omni-v1';
-const CORE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE = 'duckbot-omni-v2';
+const CORE = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/icon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-touch-icon.png'
+];
+
+async function precache(cache) {
+  await cache.addAll(CORE).catch(() => undefined);
+  // Hashed Vite bundles change every build; discover them from index.html so a
+  // newly installed PWA can still open offline after its first online visit.
+  try {
+    const response = await fetch('/index.html', { cache: 'no-store' });
+    if (!response.ok) return;
+    const html = await response.text();
+    const assets = new Set();
+    for (const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
+      assets.add(match[1]);
+    }
+    if (assets.size > 0) {
+      await cache.addAll([...assets]).catch(() => undefined);
+    }
+  } catch {
+    // Offline install is best-effort; the runtime fetch handler still caches.
+  }
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(CORE)).catch(() => undefined)
-  );
+  event.waitUntil(caches.open(CACHE).then((cache) => precache(cache)).catch(() => undefined));
   self.skipWaiting();
 });
 

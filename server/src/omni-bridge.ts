@@ -304,6 +304,8 @@ export interface OmniBridgeDeps {
   setToolConfirmOverride?: (serverId: string, toolName: string, requireConfirm: boolean) => Promise<void>;
 }
 
+import { isAllowedRequestOrigin } from './origin.js';
+
 export class OmniBridgeManager {
   private readonly wss = new WebSocketServer({ noServer: true });
   private active: ActiveSessionHandle | null = null;
@@ -335,6 +337,14 @@ export class OmniBridgeManager {
   ): void {
     const reqUrl = new URL(req.url ?? OMNI_WS_PATH, 'http://127.0.0.1');
     if (reqUrl.pathname !== OMNI_WS_PATH) {
+      socket.destroy();
+      return;
+    }
+    // Browsers send Origin on WebSocket upgrades; reject cross-site pages before
+    // they can start or take over a session. Non-browser clients without an
+    // Origin header remain supported for local scripts.
+    if (source === 'local' && !isAllowedRequestOrigin(req.headers.origin, req.headers.host)) {
+      socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       socket.destroy();
       return;
     }
@@ -740,7 +750,27 @@ export class OmniBridgeManager {
         if (inputObj && Array.isArray(inputObj.video_frames) && typeof inputObj.video_frames[0] === 'string' && inputObj.video_frames[0].trim()) {
           handle.lastVideoFrameBase64 = inputObj.video_frames[0].trim();
         }
-        sendJson(handle.backendWs, event);
+        const normalizedInput: Record<string, unknown> = {};
+        if (inputObj) {
+          if (typeof inputObj.input_id === 'string') {
+            normalizedInput.input_id = inputObj.input_id.slice(0, 128);
+          }
+          if (typeof inputObj.audio_base64 === 'string') {
+            normalizedInput.audio_base64 = inputObj.audio_base64;
+          }
+          if (Array.isArray(inputObj.video_frames)) {
+            const frame = inputObj.video_frames
+              .filter((item): item is string => typeof item === 'string')
+              .slice(0, 1)
+              .map((item) => item.trim())
+              .filter(Boolean)[0];
+            if (frame) normalizedInput.video_frames = [frame];
+          }
+          if (inputObj.modality === 'audio' || inputObj.modality === 'omni') {
+            normalizedInput.modality = inputObj.modality;
+          }
+        }
+        sendJson(handle.backendWs, { type: 'input.append', input: normalizedInput });
         return;
       }
 

@@ -31,6 +31,13 @@ test-results/
 playwright-report/
 coverage/
 
+# local model weight packs (never commit weights)
+*.gguf
+*.gguf.part
+*.part
+*.safetensors
+*.bin
+
 # local SQLite / caches
 *.sqlite
 *.sqlite3
